@@ -1,0 +1,16 @@
+name: HaloPvP
+version: 1.0.0
+main: com.farod.halopvp.HaloPvP
+api-version: '26.3'
+author: Farod
+description: Custom PvP halos with passive and activated abilities.
+commands:
+  halo:
+    description: Manage and view PvP halos.
+    usage: /halo <give|list|reload>
+    permission: halopvp.use
+permissions:
+  halopvp.use:
+    default: true
+  halopvp.admin:
+    default: op

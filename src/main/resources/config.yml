@@ -1,0 +1,13 @@
+# Cooldowns are in seconds.
+cooldowns:
+  phantom-seconds: 8
+  invisibility-seconds: 30
+  guardian-seconds: 25
+abilities:
+  vampire-heal: 1.0
+  invisibility-seconds: 4
+  guardian-resistance-seconds: 4
+
+# Global announcement sent when a player receives a halo.
+messages:
+  obtain-broadcast: "&e{player} has obtained the {halo}!"
