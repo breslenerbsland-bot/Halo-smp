@@ -63,6 +63,7 @@ public final class HaloPvP extends JavaPlugin implements Listener {
         haloKey = new NamespacedKey(this, "halo_type");
         announcedKey = new NamespacedKey(this, "halo_obtain_announced");
         Bukkit.getPluginManager().registerEvents(this, this);
+        registerHaloRecipes();
         Objects.requireNonNull(getCommand("halo")).setTabCompleter(this::tabComplete);
         Bukkit.getScheduler().runTaskTimer(this, this::refreshAll, 20L, 20L);
         getLogger().info("HaloPvP enabled. Use /halo list.");
@@ -72,6 +73,64 @@ public final class HaloPvP extends JavaPlugin implements Listener {
         for (Player player : Bukkit.getOnlinePlayers()) clearManagedEffects(player);
         managedEffects.clear();
         cooldowns.clear();
+    }
+
+    private void registerHaloRecipes() {
+        for (Halo halo : Halo.values()) {
+            org.bukkit.potion.PotionType type = switch (halo) {
+                case SPEED -> org.bukkit.potion.PotionType.SWIFTNESS;
+                case STRENGTH -> org.bukkit.potion.PotionType.STRENGTH;
+                case TANK -> org.bukkit.potion.PotionType.TURTLE_MASTER;
+                case FIRE -> org.bukkit.potion.PotionType.FIRE_RESISTANCE;
+                case JUMP -> org.bukkit.potion.PotionType.LEAPING;
+                case VAMPIRE -> org.bukkit.potion.PotionType.HEALING;
+                case PHANTOM -> org.bukkit.potion.PotionType.SLOW_FALLING;
+                case INVISIBILITY -> org.bukkit.potion.PotionType.INVISIBILITY;
+                case GUARDIAN -> org.bukkit.potion.PotionType.REGENERATION;
+            };
+            ItemStack potion = new ItemStack(Material.POTION);
+            var meta = (org.bukkit.inventory.meta.PotionMeta) potion.getItemMeta();
+            meta.setBasePotionType(type);
+            potion.setItemMeta(meta);
+            NamespacedKey key = new NamespacedKey(this, halo.id + "_halo");
+            Bukkit.removeRecipe(key);
+            var recipe = new org.bukkit.inventory.ShapedRecipe(key, createHalo(halo));
+            recipe.shape("NHN", "PSP", "NDN");
+            recipe.setIngredient('N', Material.NETHERITE_INGOT);
+            recipe.setIngredient('H', Material.HEAVY_CORE);
+            recipe.setIngredient('S', Material.NETHER_STAR);
+            recipe.setIngredient('D', Material.DIAMOND_HELMET);
+            recipe.setIngredient('P', new org.bukkit.inventory.RecipeChoice.ExactChoice(potion));
+            Bukkit.addRecipe(recipe);
+        }
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onHaloCraft(org.bukkit.event.inventory.CraftItemEvent event) {
+        Halo halo = getHalo(event.getRecipe().getResult());
+        if (halo == null || !(event.getWhoClicked() instanceof Player player)) return;
+        if (event.isShiftClick() || event.getClick() != org.bukkit.event.inventory.ClickType.LEFT ||
+                (event.getCursor() != null && !event.getCursor().getType().isAir())) {
+            event.setCancelled(true);
+            player.sendMessage("Craft halos with a normal left click and an empty cursor.");
+            return;
+        }
+        for (ItemStack item : player.getInventory().getContents()) {
+            if (getHalo(item) != null) {
+                event.setCancelled(true);
+                player.sendMessage("You already have a halo!");
+                return;
+            }
+        }
+        Bukkit.getScheduler().runTask(this, () -> {
+            ItemStack cursor = player.getItemOnCursor();
+            if (getHalo(cursor) != halo) return;
+            var meta = cursor.getItemMeta();
+            meta.getPersistentDataContainer().set(announcedKey, PersistentDataType.BYTE, (byte) 1);
+            cursor.setItemMeta(meta);
+            player.setItemOnCursor(cursor);
+            announceObtained(player, halo);
+        });
     }
 
     private ItemStack createHalo(Halo halo) {
