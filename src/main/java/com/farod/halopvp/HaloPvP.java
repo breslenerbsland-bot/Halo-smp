@@ -209,7 +209,7 @@ public final class HaloPvP extends JavaPlugin implements Listener {
                 });
                 haloDisplays.put(id, display);
                 displayedTypes.put(id, halo);
-                player.hideEntity(this, display);
+               
             } else display.teleport(location);
         }
     }
